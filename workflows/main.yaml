@@ -1,0 +1,112 @@
+# Lobster Workflow for LinkedIn Lead Generator
+# This workflow is REFERENCE ONLY — the actual orchestration is in workspace/SOUL.md
+# OpenClaw agents execute workflows by reading SOUL.md instructions, not by interpreting this YAML
+
+name: linkedin-lead-generation-workflow
+version: 1.0.0
+description: "LinkedIn lead generation with ICP matching, approval flow, and email outreach"
+
+trigger:
+  type: cron
+  schedule: "0 9 * * 1"  # Every Monday at 9am UTC
+  message: "Run LinkedIn lead generation workflow"
+
+steps:
+  - id: provision-schema
+    name: "Provision Database Schema"
+    type: exec
+    command: "python3 scripts/data_writer.py provision"
+    continue_on_error: false
+
+  - id: load-icp-config
+    name: "Load ICP Configuration"
+    type: skill
+    skill: icp-config-loader
+    depends_on: [provision-schema]
+
+  - id: search-linkedin
+    name: "Search LinkedIn for Leads"
+    type: skill
+    skill: linkedin-lead-finder
+    depends_on: [load-icp-config]
+
+  - id: score-leads
+    name: "Score and Match Leads"
+    type: skill
+    skill: lead-scorer
+    depends_on: [search-linkedin]
+
+  - id: write-leads
+    name: "Write Leads to Database"
+    type: exec
+    command: |
+      python3 scripts/data_writer.py write \
+        --table result_discovered_leads \
+        --records "$(cat /tmp/scored_leads.json)" \
+        --conflict linkedin_profile_url \
+        --run-id "${RUN_ID}"
+    depends_on: [score-leads]
+
+  - id: send-approval-request
+    name: "Send Batch Approval Request"
+    type: skill
+    skill: telegram-approval-sender
+    depends_on: [write-leads]
+
+  - id: collect-approvals
+    name: "Wait for User Approvals"
+    type: skill
+    skill: approval-collector
+    depends_on: [send-approval-request]
+    timeout: 86400  # 24 hours
+
+  - id: compose-emails
+    name: "Compose Personalized Emails"
+    type: skill
+    skill: email-composer
+    depends_on: [collect-approvals]
+
+  - id: send-emails
+    name: "Send Emails via SMTP"
+    type: skill
+    skill: email-sender
+    depends_on: [compose-emails]
+
+  - id: write-outreach-history
+    name: "Write Outreach History"
+    type: exec
+    command: |
+      python3 scripts/data_writer.py write \
+        --table result_outreach_history \
+        --records "$(cat /tmp/outreach_history.json)" \
+        --conflict "" \
+        --run-id "${RUN_ID}"
+    depends_on: [send-emails]
+
+  - id: aggregate-stats
+    name: "Aggregate Run Statistics"
+    type: skill
+    skill: stats-aggregator
+    depends_on: [write-outreach-history]
+
+  - id: write-stats
+    name: "Write Run Stats"
+    type: exec
+    command: |
+      python3 scripts/data_writer.py write \
+        --table result_run_stats \
+        --records "$(cat /tmp/run_stats.json)" \
+        --conflict "" \
+        --run-id "${RUN_ID}"
+    depends_on: [aggregate-stats]
+
+  - id: send-summary
+    name: "Send Summary to Telegram"
+    type: skill
+    skill: telegram-summary-sender
+    depends_on: [write-stats]
+
+on_failure:
+  - type: message
+    channel: telegram
+    message: "❌ LinkedIn Lead Generation workflow failed. Check logs for details."

@@ -1,0 +1,15 @@
+{
+  "name": "Weekly LinkedIn Lead Generation",
+  "enabled": true,
+  "schedule": {
+    "kind": "cron",
+    "expr": "0 9 * * 1",
+    "tz": "UTC"
+  },
+  "sessionTarget": "isolated",
+  "payload": {
+    "kind": "agentTurn",
+    "message": "Run LinkedIn lead generation workflow",
+    "timeoutSeconds": 1800
+  }
+}

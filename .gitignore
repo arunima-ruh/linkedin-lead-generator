@@ -1,0 +1,10 @@
+.env
+*.log
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+workspace/config/icp-config.yml
+workspace/config/email-template.txt
+tmp/
+*.tmp

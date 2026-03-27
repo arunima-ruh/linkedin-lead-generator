@@ -1,0 +1,36 @@
+# ICP Configuration Example
+# Copy this file to icp-config.yml and customize for your target leads
+
+target_job_titles:
+  - "VP of Sales"
+  - "Director of Business Development"
+  - "Head of Growth"
+  - "Chief Revenue Officer"
+  - "Sales Director"
+
+target_industries:
+  - "SaaS"
+  - "Technology"
+  - "Software"
+  - "Information Technology"
+  - "Computer Software"
+
+company_size_range:
+  - "51-200"
+  - "201-500"
+  - "501-1000"
+  - "1001-5000"
+
+target_locations:
+  - "United States"
+  - "United Kingdom"
+  - "Canada"
+  - "San Francisco Bay Area"
+  - "New York City Metropolitan Area"
+
+keywords:
+  - "B2B"
+  - "enterprise sales"
+  - "SaaS sales"
+  - "revenue growth"
+  - "sales operations"

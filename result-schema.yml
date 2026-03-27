@@ -1,0 +1,193 @@
+# result-schema.yml — Data contract for linkedin-lead-generator
+# Defines what tables the data ingestion sidecar creates and manages.
+# The sidecar reads this on startup, creates tables if they don't exist,
+# and validates all writes against this schema.
+
+version: "1.0"
+agent_id: "linkedin-lead-generator"
+
+tables:
+  result_discovered_leads:
+    description: "All leads discovered from LinkedIn with profile data and approval status"
+    writable: true
+    write_mode: upsert
+    columns:
+      id:
+        type: uuid
+        primary_key: true
+        auto_generate: true
+      run_id:
+        type: uuid
+        required: true
+        description: "Reference to the agent run"
+      linkedin_profile_url:
+        type: string
+        required: true
+        description: "LinkedIn profile URL (unique identifier)"
+        max_length: 512
+      full_name:
+        type: string
+        required: true
+        description: "Lead's full name"
+        max_length: 255
+      job_title:
+        type: string
+        required: false
+        description: "Current job title"
+        max_length: 255
+      company_name:
+        type: string
+        required: false
+        description: "Current company"
+        max_length: 255
+      company_size:
+        type: string
+        required: false
+        description: "Company size range"
+        max_length: 100
+      industry:
+        type: string
+        required: false
+        description: "Industry/sector"
+        max_length: 255
+      location:
+        type: string
+        required: false
+        description: "Geographic location"
+        max_length: 255
+      email:
+        type: string
+        required: false
+        description: "Email address (if found)"
+        max_length: 255
+      match_score:
+        type: float
+        required: true
+        description: "ICP match score (0-100)"
+      match_reasons:
+        type: text
+        required: false
+        description: "Why this lead matched"
+      approval_status:
+        type: string
+        required: true
+        description: "pending | approved | rejected"
+        max_length: 20
+      discovered_at:
+        type: datetime
+        required: true
+        description: "When discovered"
+      profile_data_json:
+        type: jsonb
+        required: false
+        description: "Full profile data"
+      computed_at:
+        type: datetime
+        required: false
+        auto_generate: true
+    conflict_columns:
+      - linkedin_profile_url
+    indexes:
+      - columns: [linkedin_profile_url]
+        name: idx_discovered_leads_linkedin_profile_url
+
+  result_outreach_history:
+    description: "Email outreach tracking"
+    writable: true
+    write_mode: insert
+    columns:
+      id:
+        type: uuid
+        primary_key: true
+        auto_generate: true
+      run_id:
+        type: uuid
+        required: true
+        description: "Reference to the agent run"
+      linkedin_profile_url:
+        type: string
+        required: true
+        description: "Links to result_discovered_leads"
+        max_length: 512
+      email:
+        type: string
+        required: true
+        description: "Email sent to"
+        max_length: 255
+      message_subject:
+        type: string
+        required: true
+        description: "Email subject"
+        max_length: 255
+      message_body:
+        type: text
+        required: true
+        description: "Email body"
+      status:
+        type: string
+        required: true
+        description: "sent | bounced | failed"
+        max_length: 20
+      sent_at:
+        type: datetime
+        required: true
+        description: "When sent"
+      error_message:
+        type: text
+        required: false
+        description: "Error if failed"
+      computed_at:
+        type: datetime
+        required: false
+        auto_generate: true
+    conflict_columns: []
+    indexes:
+      - columns: [linkedin_profile_url]
+        name: idx_outreach_history_linkedin_profile_url
+
+  result_run_stats:
+    description: "Run statistics"
+    writable: true
+    write_mode: insert
+    columns:
+      id:
+        type: uuid
+        primary_key: true
+        auto_generate: true
+      run_id:
+        type: uuid
+        required: true
+        description: "Reference to the agent run"
+      icp_config_json:
+        type: jsonb
+        required: true
+        description: "ICP criteria used"
+      leads_discovered:
+        type: integer
+        required: true
+        description: "Leads found"
+      leads_approved:
+        type: integer
+        required: true
+        description: "Leads approved"
+      leads_rejected:
+        type: integer
+        required: true
+        description: "Leads rejected"
+      emails_sent:
+        type: integer
+        required: true
+        description: "Emails sent"
+      trigger_type:
+        type: string
+        required: true
+        description: "scheduled | manual"
+        max_length: 20
+      computed_at:
+        type: datetime
+        required: false
+        auto_generate: true
+    conflict_columns: []
+    indexes:
+      - columns: [run_id]
+        name: idx_run_stats_run_id

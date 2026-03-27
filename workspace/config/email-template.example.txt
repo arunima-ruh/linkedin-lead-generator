@@ -1,0 +1,16 @@
+Hi $name,
+
+I came across your profile and noticed you're the $job_title at $company.
+
+I'm reaching out because we work with companies in $location helping them streamline their sales processes and accelerate revenue growth.
+
+We've helped similar companies increase their sales efficiency by 30% through our AI-powered lead generation platform.
+
+Would you be open to a quick 15-minute call next week to discuss how we might help $company?
+
+Best regards,
+[Your Name]
+[Your Title]
+[Your Company]
+[Your Email]
+[Your Phone]
